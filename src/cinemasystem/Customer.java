@@ -41,9 +41,37 @@ public class Cinema extends Application {
         primaryStage.show();
     }
 
-    /**
-     * @param args the command line arguments
-     */
+
+     saveButton.setOnAction(e -> {
+
+            String sql = "INSERT INTO Customers (id, name, phone) VALUES (?, ?, ?)";
+
+            try {
+                Connection conn = DriverManager.getConnection(
+                    "jdbc:*mysql://localhost:3306/cinema_db",
+                    "root",
+                    ""
+                );
+
+                PreparedStatement ps = conn.prepareStatement(sql);
+
+                ps.setInt(1, Integer.parseInt(idField.getText()));
+                ps.setString(2, nameField.getText());
+                ps.setString(3, phoneField.getText());
+
+                ps.executeUpdate();
+
+                new Alert(Alert.AlertType.INFORMATION,
+                    "Customer Saved Successfully!").show();
+
+                conn.close();
+
+            } catch (SQLException | NumberFormatException ex) {
+
+                new Alert(Alert.AlertType.ERROR,
+                    "Error: " + ex.getMessage()).show();
+            }
+        });
     public static void main(String[] args) {
         launch(args);
     }
