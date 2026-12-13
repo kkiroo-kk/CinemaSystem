@@ -1,0 +1,39 @@
+.root {
+    -fx-font-family: "Arial";
+    -fx-font-size: 14px;
+    -fx-background-color: #171717;
+}
+.label { -fx-text-fill: #FFFFFF; }
+.muted { -fx-text-fill: #AAAAAA; }
+.heading { -fx-font-size: 24px; -fx-font-weight: bold; }
+.brand { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #E50914; }
+
+.card { -fx-background-color: #292929; -fx-background-radius: 10; }
+.card-number { -fx-font-size: 30px; -fx-font-weight: bold; }
+
+.text-field {
+    -fx-background-color: #3a3a3a;
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: #AAAAAA;
+    -fx-padding: 9;
+}
+
+.button {
+    -fx-background-color: #E50914;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-padding: 9 20;
+    -fx-cursor: hand;
+}
+.button:hover { -fx-background-color: #b20710; }
+
+.sidebar { -fx-background-color: #222222; }
+.sidebar .button { -fx-background-color: transparent; -fx-alignment: center-left; }
+.sidebar .button:hover { -fx-background-color: #E50914; }
+
+.table-view, .table-view .filler, .table-view .column-header-background,
+.table-view .column-header { -fx-background-color: #292929; }
+.table-row-cell { -fx-background-color: #292929; }
+.table-row-cell:selected { -fx-background-color: #E50914; }
+.table-cell { -fx-text-fill: white; }
