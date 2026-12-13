@@ -1,13 +1,9 @@
-//كوك
 package cinemasystem;
 
-// Database Imports
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.Statement;
 
-// JavaFX Imports
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -16,7 +12,10 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -25,322 +24,290 @@ import javafx.stage.Stage;
 
 public class CinemaSystem extends Application {
 
-    // Store Login Scene
+    private Stage stage;
     private Scene loginScene;
 
-    // =========================================
-    // Main Start Method
-    // =========================================
+    // Database Connection
+    private Connection con = new DBConnection().connectDB();
 
     @Override
     public void start(Stage primaryStage) {
 
-        // =====================================
+        stage = primaryStage;
+
         // Scene 1: Login
-        // =====================================
-
         Label CINEBOOK = new Label("CINEBOOK");
-
         Label Welcome = new Label("Welcome Back");
-
         Label LoginManage = new Label("Login to manage your cinema");
-
         Label Username = new Label("Username");
         TextField UsernameField = new TextField();
-
+        UsernameField.setPromptText("Enter your username");
         Label Password = new Label("Password");
         PasswordField PasswordField = new PasswordField();
-
-        Button loginBtn = new Button(" LOGIN ");
-
+        PasswordField.setPromptText("Enter your password");
+        Button loginBtn = new Button("LOGIN");
         Label CinemaManagement = new Label("Cinema Management");
 
-        // Create Login Grid
-        GridPane LoginGrid = new GridPane();
+        CINEBOOK.getStyleClass().add("brand");
+        Welcome.getStyleClass().add("heading");
 
+        GridPane LoginGrid = new GridPane();
         LoginGrid.setAlignment(Pos.CENTER);
         LoginGrid.setVgap(10);
-        LoginGrid.setHgap(10);
 
-        // Add Components
-        LoginGrid.add(CINEBOOK, 1, 0, 2, 1);
-        LoginGrid.add(Welcome, 1, 1, 2, 1);
-        LoginGrid.add(LoginManage, 1, 2);
+        LoginGrid.add(CINEBOOK, 0, 0);
+        LoginGrid.add(Welcome, 0, 1);
+        LoginGrid.add(LoginManage, 0, 2);
         LoginGrid.add(Username, 0, 3);
-        LoginGrid.add(UsernameField, 0, 4, 2, 1);
+        LoginGrid.add(UsernameField, 0, 4);
         LoginGrid.add(Password, 0, 5);
-        LoginGrid.add(PasswordField, 0, 6, 2, 1);
-        LoginGrid.add(loginBtn, 1, 7, 2, 1);
-        LoginGrid.add(CinemaManagement, 1, 8, 2, 1);
+        LoginGrid.add(PasswordField, 0, 6);
+        LoginGrid.add(loginBtn, 0, 7);
+        LoginGrid.add(CinemaManagement, 0, 8);
 
-        // Login Scene
-        loginScene = new Scene(LoginGrid, 600, 600);
+        loginScene = new Scene(LoginGrid, 1000, 600);
+        addStyle(loginScene);
 
-        // =====================================
         // Login Button Action
-        // =====================================
-
         loginBtn.setOnAction(e -> {
+            try {
+                Statement st = con.createStatement();
+                ResultSet rs = st.executeQuery("SELECT * FROM Users WHERE username='"
+                        + UsernameField.getText() + "' AND password='"
+                        + PasswordField.getText() + "'");
 
-            // Get Username and Password
-            String usernameText = UsernameField.getText();
-            String passwordText = PasswordField.getText();
-
-            // Check Empty Fields
-            if (usernameText.isEmpty() || passwordText.isEmpty()) {
-
-                Alert alert = new Alert(Alert.AlertType.WARNING);
-                alert.setTitle("Login");
-                alert.setContentText("Please enter username and password");
-                alert.show();
-
-                return;
-            }
-
-            // Connect to Database
-            DBConnection db = new DBConnection();
-
-            try (Connection con = db.connectDB()) {
-
-                if (con == null) {
-                    throw new SQLException("Could not connect to database");
+                if (rs.next()) {
+                    stage.setScene(createDashboard());
+                } else {
+                    showMessage("Invalid Username or Password");
                 }
-
-                // SQL Query
-                String sql = "SELECT * FROM Users WHERE username = ? AND password = ?";
-
-                // Prepare SQL Statement
-                try (PreparedStatement pst = con.prepareStatement(sql)) {
-
-                    pst.setString(1, usernameText);
-                    pst.setString(2, passwordText);
-
-                    // Execute Query
-                    try (ResultSet rs = pst.executeQuery()) {
-
-                        if (rs.next()) {
-
-                            // Login Successful
-                            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                            alert.setTitle("Login");
-                            alert.setContentText("Welcome to CineBook!");
-                            alert.showAndWait();
-
-                            // Open Dashboard
-                            Stage stage = (Stage) loginBtn.getScene().getWindow();
-
-                            stage.setScene(createDashboard());
-
-                        } else {
-
-                            // Login Failed
-                            Alert alert = new Alert(Alert.AlertType.ERROR);
-                            alert.setTitle("Login Error");
-                            alert.setHeaderText("Login Failed");
-                            alert.setContentText("Invalid Username or Password");
-                            alert.show();
-
-                        }
-                    }
-                }
-
-            } catch (SQLException ex) {
-
-                // Database Error
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle("Database Error");
-                alert.setContentText(ex.getMessage());
-                alert.show();
-
+            } catch (Exception ex) {
+                showMessage(ex.getMessage());
             }
-
         });
-
-        // =====================================
-        // Show Login Scene
-        // =====================================
 
         primaryStage.setTitle("CineBook");
         primaryStage.setScene(loginScene);
         primaryStage.show();
-
     }
 
-    // =========================================
-    // Scene 2: Dashboard
-    // =========================================
+    // Sidebar + Content (used by all screens)
+    public Scene createPage(VBox content) {
 
-    public Scene createDashboard() {
-
-        // Sidebar
         VBox sidebar = new VBox(20);
-
         sidebar.setPrefWidth(200);
         sidebar.setPadding(new Insets(25));
-        sidebar.setStyle("-fx-background-color: #222222;");
+        sidebar.getStyleClass().add("sidebar");
 
-        // Logo
         Label logo = new Label("CINEBOOK");
+        logo.getStyleClass().add("brand");
 
-        logo.setStyle(
-                "-fx-text-fill: #E50914;"
-                + "-fx-font-size: 25px;"
-                + "-fx-font-weight: bold;"
-        );
-
-        // Sidebar Buttons
         Button dashboardBtn = new Button("Dashboard");
         Button moviesBtn = new Button("Movies");
         Button customersBtn = new Button("Customers");
         Button bookingsBtn = new Button("Bookings");
         Button logoutBtn = new Button("Logout");
 
-        // Add Buttons to Sidebar
-        sidebar.getChildren().addAll(
-                logo,
-                dashboardBtn,
-                moviesBtn,
-                customersBtn,
-                bookingsBtn,
-                logoutBtn
-        );
+        dashboardBtn.setOnAction(e -> stage.setScene(createDashboard()));
+        moviesBtn.setOnAction(e -> stage.setScene(createMovies()));
+        customersBtn.setOnAction(e -> showMessage("Not added yet"));
+        bookingsBtn.setOnAction(e -> showMessage("Not added yet"));
+        logoutBtn.setOnAction(e -> stage.setScene(loginScene));
 
-        // Main Content
-        VBox content = new VBox(25);
+        sidebar.getChildren().addAll(logo, dashboardBtn, moviesBtn,
+                customersBtn, bookingsBtn, logoutBtn);
 
         content.setPadding(new Insets(30));
-        content.setStyle("-fx-background-color: #171717;");
 
-        // Dashboard Title
-        Label title = new Label("Dashboard");
-
-        title.setStyle(
-                "-fx-text-fill: white;"
-                + "-fx-font-size: 28px;"
-                + "-fx-font-weight: bold;"
-        );
-
-        // Welcome Label
-        Label welcome = new Label(
-                "Welcome to CineBook Management System"
-        );
-
-        welcome.setStyle(
-                "-fx-text-fill: #AAAAAA;"
-                + "-fx-font-size: 15px;"
-        );
-
-        // Statistics Cards
-        HBox cards = new HBox(20);
-
-        VBox moviesCard = createCard("Total Movies", "12");
-
-        VBox customersCard = createCard("Total Customers", "25");
-
-        VBox bookingsCard = createCard("Total Bookings", "40");
-
-        cards.getChildren().addAll(
-                moviesCard,
-                customersCard,
-                bookingsCard
-        );
-
-        // Quick Actions
-        Label quickTitle = new Label("Quick Actions");
-
-        quickTitle.setStyle(
-                "-fx-text-fill: white;"
-                + "-fx-font-size: 20px;"
-        );
-
-        Button manageMovies = new Button("Manage Movies");
-
-        Button manageBookings = new Button("Manage Bookings");
-
-        HBox actions = new HBox(15);
-
-        actions.getChildren().addAll(
-                manageMovies,
-                manageBookings
-        );
-
-        // Add Components to Content
-        content.getChildren().addAll(
-                title,
-                welcome,
-                cards,
-                quickTitle,
-                actions
-        );
-
-        // Main Layout
         BorderPane root = new BorderPane();
-
         root.setLeft(sidebar);
         root.setCenter(content);
 
-        root.setStyle("-fx-background-color: #171717;");
+        Scene scene = new Scene(root, 1000, 600);
+        addStyle(scene);
+        return scene;
+    }
 
-        // Logout Action
-        logoutBtn.setOnAction(e -> {
+    // Scene 2: Dashboard
+    public Scene createDashboard() {
 
-            Stage stage = (Stage) logoutBtn.getScene().getWindow();
+        Label title = new Label("Dashboard");
+        title.getStyleClass().add("heading");
+        Label welcome = new Label("Welcome to CineBook Management System");
 
-            stage.setScene(loginScene);
+        HBox cards = new HBox(20);
+        cards.getChildren().addAll(
+                createCard("Total Movies", count("Movies")),
+                createCard("Total Customers", count("Customers")),
+                createCard("Total Bookings", count("Bookings")));
 
+        Label quickTitle = new Label("Quick Actions");
+        quickTitle.getStyleClass().add("heading");
+
+        Button manageMovies = new Button("Manage Movies");
+        Button manageBookings = new Button("Manage Bookings");
+        manageMovies.setOnAction(e -> stage.setScene(createMovies()));
+        manageBookings.setOnAction(e -> showMessage("Not added yet"));
+
+        HBox actions = new HBox(15);
+        actions.getChildren().addAll(manageMovies, manageBookings);
+
+        VBox content = new VBox(25);
+        content.getChildren().addAll(title, welcome, cards, quickTitle, actions);
+
+        return createPage(content);
+    }
+
+    // Scene 3: Movies
+    public Scene createMovies() {
+
+        Label title = new Label("Movies Management");
+        title.getStyleClass().add("heading");
+
+        TableView<Movie> table = new TableView<>();
+
+        TableColumn<Movie, Integer> idColumn = new TableColumn<>("Movie ID");
+        TableColumn<Movie, String> nameColumn = new TableColumn<>("Movie Name");
+        TableColumn<Movie, String> genreColumn = new TableColumn<>("Genre");
+        TableColumn<Movie, Double> priceColumn = new TableColumn<>("Price");
+
+        idColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        nameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
+        genreColumn.setCellValueFactory(new PropertyValueFactory<>("genre"));
+        priceColumn.setCellValueFactory(new PropertyValueFactory<>("price"));
+
+        table.getColumns().add(idColumn);
+        table.getColumns().add(nameColumn);
+        table.getColumns().add(genreColumn);
+        table.getColumns().add(priceColumn);
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+
+        loadMovies(table);
+
+        Button addBtn = new Button("Add Movie");
+        Button deleteBtn = new Button("Delete Movie");
+        Button refreshBtn = new Button("Refresh");
+
+        addBtn.setOnAction(e -> stage.setScene(createAddMovie()));
+        refreshBtn.setOnAction(e -> loadMovies(table));
+        deleteBtn.setOnAction(e -> {
+            Movie movie = table.getSelectionModel().getSelectedItem();
+            if (movie == null) {
+                showMessage("Select a movie first");
+                return;
+            }
+            try {
+                con.createStatement().executeUpdate(
+                        "DELETE FROM Movies WHERE id=" + movie.getId());
+                loadMovies(table);
+            } catch (Exception ex) {
+                showMessage(ex.getMessage());
+            }
         });
 
-        // Return Dashboard Scene
-        return new Scene(root, 1000, 600);
+        HBox buttons = new HBox(15);
+        buttons.getChildren().addAll(addBtn, deleteBtn, refreshBtn);
 
+        VBox content = new VBox(20);
+        content.getChildren().addAll(title, table, buttons);
+
+        return createPage(content);
     }
 
-    // =========================================
-    // Create Statistics Card
-    // =========================================
+    // Scene 4: Add Movie
+    public Scene createAddMovie() {
+
+        Label title = new Label("Add Movie");
+        title.getStyleClass().add("heading");
+
+        TextField nameField = new TextField();
+        nameField.setPromptText("Movie Name");
+        TextField genreField = new TextField();
+        genreField.setPromptText("Genre");
+        TextField priceField = new TextField();
+        priceField.setPromptText("Price");
+
+        Button saveBtn = new Button("Save");
+        Button backBtn = new Button("Back");
+
+        backBtn.setOnAction(e -> stage.setScene(createMovies()));
+        saveBtn.setOnAction(e -> {
+            if (nameField.getText().isEmpty() || genreField.getText().isEmpty()
+                    || priceField.getText().isEmpty()) {
+                showMessage("Please fill all fields");
+                return;
+            }
+            try {
+                con.createStatement().executeUpdate(
+                        "INSERT INTO Movies (name, genre, price) VALUES ('"
+                        + nameField.getText() + "', '" + genreField.getText() + "', "
+                        + priceField.getText() + ")");
+                stage.setScene(createMovies());
+            } catch (Exception ex) {
+                showMessage("Please check your data");
+            }
+        });
+
+        HBox buttons = new HBox(15);
+        buttons.getChildren().addAll(saveBtn, backBtn);
+
+        VBox content = new VBox(15);
+        content.getChildren().addAll(title, nameField, genreField, priceField, buttons);
+
+        return createPage(content);
+    }
+
+    // Get movies from database
+    public void loadMovies(TableView<Movie> table) {
+        table.getItems().clear();
+        try {
+            ResultSet rs = con.createStatement().executeQuery("SELECT * FROM Movies");
+            while (rs.next()) {
+                table.getItems().add(new Movie(rs.getInt("id"), rs.getString("name"),
+                        rs.getString("genre"), rs.getDouble("price")));
+            }
+        } catch (Exception ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    // Count rows in a table
+    public String count(String tableName) {
+        try {
+            ResultSet rs = con.createStatement()
+                    .executeQuery("SELECT COUNT(*) FROM " + tableName);
+            rs.next();
+            return rs.getString(1);
+        } catch (Exception ex) {
+            System.out.println(ex.getMessage());
+            return "0";
+        }
+    }
 
     public VBox createCard(String title, String number) {
-
         VBox card = new VBox(15);
-
         Label cardTitle = new Label(title);
-
         Label cardNumber = new Label(number);
-
-        cardTitle.setStyle(
-                "-fx-text-fill: #AAAAAA;"
-                + "-fx-font-size: 16px;"
-        );
-
-        cardNumber.setStyle(
-                "-fx-text-fill: white;"
-                + "-fx-font-size: 30px;"
-                + "-fx-font-weight: bold;"
-        );
-
+        card.getStyleClass().add("card");
+        cardNumber.getStyleClass().add("card-number");
         card.setPadding(new Insets(20));
-
         card.setPrefWidth(200);
-
-        card.setStyle(
-                "-fx-background-color: #292929;"
-                + "-fx-background-radius: 10;"
-        );
-
         card.getChildren().addAll(cardTitle, cardNumber);
-
         return card;
-
     }
 
-    // =========================================
-    // Main Method
-    // =========================================
+    public void showMessage(String text) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setContentText(text);
+        alert.showAndWait();
+    }
+
+    public void addStyle(Scene scene) {
+        scene.getStylesheets().add(
+                getClass().getResource("/cinemasystem/style.css").toExternalForm());
+    }
 
     public static void main(String[] args) {
-
         launch(args);
-
     }
-
 }
