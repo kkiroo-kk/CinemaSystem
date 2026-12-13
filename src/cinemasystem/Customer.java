@@ -48,7 +48,8 @@ public class Cinema extends Application {
 
             try {
                 Connection conn = DriverManager.getConnection(
-                    "jdbc:*mysql://localhost:3306/cinema_db",
+                    "jdbc:mysql://localhost:3306/cinebook",// ركز هنا +++
+                    
                     "root",
                     ""
                 );
