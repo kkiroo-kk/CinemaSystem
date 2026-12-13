@@ -1,55 +1,71 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
+
 package CinemaSystem;
 
-import javafx.application.Application;
-import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.layout.StackPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 
-/**
- *
- * @author HP
- */
-public class Cinema extends Application {
-    
-    @Override
-    public void start(Stage primaryStage) {
-        Button btn = new Button();
-        btn.setText("Say 'Hello World'");
-        btn.setOnAction(new EventHandler<ActionEvent>() {
-            
-            @Override
-            public void handle(ActionEvent event) {
-                System.out.println("Hello World!");
-            }
+public class Customer {
+
+    public void show(Stage stageCostmer) {
+
+        GridPane CostmerGrid = new GridPane();
+
+        CostmerGrid.setAlignment(Pos.CENTER);
+        CostmerGrid.setPadding(new Insets(20));
+        CostmerGrid.setHgap(10);
+        CostmerGrid.setVgap(15);
+
+        Label title = new Label("Customer Information");
+
+        Label idLabel = new Label("Customer ID:");
+        TextField idField = new TextField();
+
+        Label nameLabel = new Label("Customer Name:");
+        TextField nameField = new TextField();
+
+        Label phoneLabel = new Label("Phone:");
+        TextField phoneField = new TextField();
+
+        Button saveButton = new Button("Save");
+        Button clearButton = new Button("Clear");
+
+        CostmerGrid.add(title, 0, 0, 2, 1);
+
+        CostmerGrid.add(idLabel, 0, 1);
+        CostmerGrid.add(idField, 1, 1);
+
+        CostmerGrid.add(nameLabel, 0, 2);
+        CostmerGrid.add(nameField, 1, 2);
+
+        CostmerGrid.add(phoneLabel, 0, 3);
+        CostmerGrid.add(phoneField, 1, 3);
+
+        CostmerGrid.add(saveButton, 0, 4);
+        CostmerGrid.add(clearButton, 1, 4);
+
+        clearButton.setOnAction(e -> {
+            idField.clear();
+            nameField.clear();
+            phoneField.clear();
         });
-        
-        StackPane root = new StackPane();
-        root.getChildren().add(btn);
-        
-        Scene scene = new Scene(root, 300, 250);
-        
-        primaryStage.setTitle("Hello World!");
-        primaryStage.setScene(scene);
-        primaryStage.show();
-    }
-
-
-     saveButton.setOnAction(e -> {
+         saveButton.setOnAction(e -> {
 
             String sql = "INSERT INTO Customers (id, name, phone) VALUES (?, ?, ?)";
 
             try {
                 Connection conn = DriverManager.getConnection(
-                    "jdbc:mysql://localhost:3306/cinebook",// ركز هنا +++
-                    
+                   "jdbc:mysql://localhost:3306/cinebook", حط هنا يا كيرو!!!!! عشان تربط 
                     "root",
                     ""
                 );
@@ -73,8 +89,11 @@ public class Cinema extends Application {
                     "Error: " + ex.getMessage()).show();
             }
         });
-    public static void main(String[] args) {
-        launch(args);
+
+        Scene scene = new Scene(grid, 500, 350);
+
+        stageCostmer.setTitle("Cinema - Customers");
+        stageCostmer.setScene(scene);
+        stageCostmer.show();
     }
-    
 }
